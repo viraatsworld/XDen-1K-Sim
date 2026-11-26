@@ -25,7 +25,7 @@ XDen-1K has 882 samples. 40 of them were removed because their density data does
 
 Two hammers dropped in Isaac Sim:
 
-- **Red claw hammer** (`13_Hammer/Hammer_13.usd`, measured density): the center of mass sits 2.2 cm from the geometric center, toward the dense steel head. The hammer tips forward and lands head first.
+- **Red claw hammer** (`Dataset/13_Hammer/Hammer_13.usd`, measured density): the center of mass sits 2.2 cm from the geometric center, toward the dense steel head. The hammer tips forward and lands head first.
 - **Wooden hammer** (uniform density, the simulator default): the center of mass stays at the geometric center, so mass follows volume rather than material and the long handle outweighs the head. The hammer tips backward and lands handle first.
 
 ---
@@ -72,7 +72,7 @@ hf download viraatsworld/XDen-1K-SIM --repo-type dataset --local-dir XDen-1K-SIM
 
 # One object, all formats
 hf download viraatsworld/XDen-1K-SIM --repo-type dataset --local-dir XDen-1K-SIM \
-  --include "13_Hammer/*"
+  --include "Dataset/13_Hammer/*"
 ```
 
 Notes:
@@ -97,54 +97,23 @@ snapshot_download(
 
 ---
 
-## Using the assets in Isaac Sim
+## Use in Isaac Sim
 
-Open a `.usd` directly, or add it to an existing stage as a reference:
+Tested in IsaacSim 6.2.0. Open a `.usd` directly, or add it to an existing stage as a reference:
 
 ```python
 import omni.usd
 
 stage = omni.usd.get_context().get_stage()
 prim = stage.DefinePrim("/World/hammer", "Xform")
-prim.GetReferences().AddReference("/path/to/XDen-1K-SIM/13_Hammer/Hammer_13.usd")
+prim.GetReferences().AddReference("/path/to/XDen-1K-SIM/Dataset/13_Hammer/Hammer_13.usd")
 ```
 
 Keep each `<name>_textures/` folder next to its `.usd`, because textures are referenced by relative path.
 
 ---
 
-## Using the assets in Gazebo
-
-Tested with Gazebo Harmonic (gz-sim 8). Start a world, then spawn an object from another terminal:
-
-```bash
-gz sim empty.sdf
-
-gz service -s /world/empty/create --reqtype gz.msgs.EntityFactory --reptype gz.msgs.Boolean --timeout 5000 \
-  --req 'sdf_filename: "/path/to/XDen-1K-SIM/13_Hammer/Hammer_13.urdf", name: "hammer_13", pose: {position: {z: 0.2}}'
-```
-
-With ROS 2 (`ros_gz_sim`):
-
-```bash
-ros2 run ros_gz_sim create -world empty -file /path/to/XDen-1K-SIM/13_Hammer/Hammer_13.urdf -name hammer_13 -z 0.2
-```
-
-Or include it in a world file:
-
-```xml
-<include>
-  <uri>/path/to/XDen-1K-SIM/13_Hammer/Hammer_13.urdf</uri>
-  <name>hammer_13</name>
-  <pose>0 0 0.2 0 0 0</pose>
-</include>
-```
-
-Use an absolute path to the `.urdf`; its meshes and textures are then found by relative path.
-
----
-
-## Using the assets in MuJoCo
+## Use in MuJoCo
 
 Tested with MuJoCo 4.0.1. Each MJCF is a single free body, so attach it into a scene that has a floor:
 
@@ -155,7 +124,7 @@ scene = mujoco.MjSpec()
 scene.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_PLANE, size=[1, 1, 0.1])
 scene.worldbody.add_light(pos=[0, 0, 2], dir=[0, 0, -1])
 
-obj = mujoco.MjSpec.from_file("/path/to/XDen-1K-SIM/13_Hammer/Hammer_13.xml")
+obj = mujoco.MjSpec.from_file("/path/to/XDen-1K-SIM/Dataset/13_Hammer/Hammer_13.xml")
 frame = scene.worldbody.add_frame(pos=[0, 0, 0.2])
 frame.attach_body(obj.worldbody.bodies[0], "hammer_", "")   # name prefix, suffix
 
@@ -167,29 +136,62 @@ Several objects can be attached the same way, each with its own prefix. The text
 
 ---
 
+## Use in Gazebo
+
+Tested with Gazebo Harmonic (gz-sim 8). Start a world, then spawn an object from another terminal:
+
+```bash
+gz sim empty.sdf
+
+gz service -s /world/empty/create --reqtype gz.msgs.EntityFactory --reptype gz.msgs.Boolean --timeout 5000 \
+  --req 'sdf_filename: "/path/to/XDen-1K-SIM/Dataset/13_Hammer/Hammer_13.urdf", name: "hammer_13", pose: {position: {z: 0.2}}'
+```
+
+With ROS 2 (`ros_gz_sim`):
+
+```bash
+ros2 run ros_gz_sim create -world empty -file /path/to/XDen-1K-SIM/Dataset/13_Hammer/Hammer_13.urdf -name hammer_13 -z 0.2
+```
+
+Or include it in a world file:
+
+```xml
+<include>
+  <uri>/path/to/XDen-1K-SIM/Dataset/13_Hammer/Hammer_13.urdf</uri>
+  <name>hammer_13</name>
+  <pose>0 0 0.2 0 0 0</pose>
+</include>
+```
+
+Use an absolute path to the `.urdf`; its meshes and textures are then found by relative path.
+
+---
+
 ## Contents
 
-Each sample has its own folder, named `<id>_<Category>`:
+The objects are in `Dataset/`, one folder per sample, named `<id>_<Category>`. The summary tables are at the top level:
 
 ```
 XDen-1K-SIM/
-├── 13_Hammer/
-│   ├── Hammer_13.usd              # the asset to load in Isaac Sim
-│   ├── Hammer_13.urdf             # the asset to load in Gazebo
-│   ├── Hammer_13.xml              # the asset to load in MuJoCo (MJCF)
-│   ├── Hammer_13_textures/        # textures, shared by the USD, URDF and MJCF
-│   │   ├── part_0.png
-│   │   └── ...                    # one PNG per textured part
-│   ├── meshes/                    # used by the URDF and MJCF only (the USD contains its geometry)
-│   │   ├── visual/                # textured parts, simplified: part_<i>.obj + part_<i>.mtl
-│   │   └── collision/             # convex collision pieces: hull_<k>.obj + collision.mtl
-│   ├── mass_props.json            # mass, center of mass and inertia used in all three formats
-│   └── 13_Hammer.jpg              # photo of the real object (ori_image.jpg from XDen-1K)
-├── ...
+├── Dataset/
+│   ├── 13_Hammer/
+│   │   ├── Hammer_13.usd              # the asset to load in Isaac Sim
+│   │   ├── Hammer_13.urdf             # the asset to load in Gazebo
+│   │   ├── Hammer_13.xml              # the asset to load in MuJoCo (MJCF)
+│   │   ├── Hammer_13_textures/        # textures, shared by the USD, URDF and MJCF
+│   │   │   ├── part_0.png
+│   │   │   └── ...                    # one PNG per textured part
+│   │   ├── meshes/                    # used by the URDF and MJCF only (the USD contains its geometry)
+│   │   │   ├── visual/                # textured parts, simplified: part_<i>.obj + part_<i>.mtl
+│   │   │   └── collision/             # convex collision pieces: hull_<k>.obj + collision.mtl
+│   │   ├── mass_props.json            # mass, center of mass and inertia used in all three formats
+│   │   └── 13_Hammer.jpg              # photo of the real object (ori_image.jpg from XDen-1K)
+│   └── ...                            # 842 object folders
 ├── README.md
-├── summary.csv                    # one row per sample: id, category, scale, mass, status
-├── sim_summary.csv                # one row per sample: URDF/MJCF files, triangle counts, collision pieces, drop test
-└── removed_samples.csv            # the 40 XDen-1K samples left out of this dataset, and why
+├── physics.GIF                        # the hammer drop shown at the top of this README
+├── summary.csv                        # one row per sample: id, category, scale, mass, status
+├── sim_summary.csv                    # one row per sample: URDF/MJCF files, triangle counts, collision pieces, drop test
+└── removed_samples.csv                # the 40 XDen-1K samples left out of this dataset, and why
 ```
 
 All files of an object refer to each other by relative path, so keep each object folder together.
@@ -265,6 +267,8 @@ All values are in SI units, in the same frame as the USD, URDF and MJCF geometry
 | `summary.csv` | `id`, `category`, `folder`, `usd`, `max_size_cm`, `to_meters` (scale factor), `mass_kg`, `status`, `seconds` (build time) |
 | `sim_summary.csv` | `id`, `category`, `folder`, `urdf`, `mjcf`, `visual_parts`, `original_faces` and `visual_faces` (triangles before and after simplification), `visual_mean_err_mm` and `visual_max_err_mm` (surface deviation of the simplified meshes), `hulls` (collision pieces), `mujoco_load_s`, `drop_lin_speed` (m/s after the drop test), `drop_penetration_mm`, `mujoco_ok`, `status` |
 | `removed_samples.csv` | `id`, `folder`, `mismatch_frac`, `n_points`, `pointcloud_extent_m`, `mesh_extent_m`, `mass_kg` |
+
+Paths in the tables are relative to `Dataset/`: `folder` is the object folder (e.g. `0_Toy`), `urdf` and `mjcf` include the folder (e.g. `0_Toy/Toy_0.urdf` is `Dataset/0_Toy/Toy_0.urdf`), and `usd` is the file name inside `folder`. In `removed_samples.csv`, `folder` is the name the sample would have had; no such folder exists.
 
 ---
 
